@@ -1,0 +1,181 @@
+-- MM2 Style Loading Screen
+-- Camera Lock + Fake Stall (99.8%) + Knife Animation
+-- Stall suspense = 60 seconds
+-- Paste into StarterPlayer > StarterPlayerScripts (LocalScript)
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+-- SETTINGS
+local STALL_TIME = 60      -- ⏱ 1 MINUTE STALL
+local TOTAL_LOAD_TIME = 18 -- time to reach 99.8%
+
+------------------------------------------------
+-- CAMERA LOCK
+------------------------------------------------
+local originalCamType = camera.CameraType
+local originalCFrame = camera.CFrame
+
+camera.CameraType = Enum.CameraType.Scriptable
+camera.CFrame = CFrame.new(0, 50, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+
+------------------------------------------------
+-- BLUR
+------------------------------------------------
+local blur = Instance.new("BlurEffect")
+blur.Size = 22
+blur.Parent = Lighting
+
+------------------------------------------------
+-- GUI
+------------------------------------------------
+local gui = Instance.new("ScreenGui")
+gui.Name = "MM2LoadingGui"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local bg = Instance.new("Frame")
+bg.Size = UDim2.new(1,0,1,0)
+bg.BackgroundColor3 = Color3.fromRGB(8,8,8)
+bg.Parent = gui
+
+------------------------------------------------
+-- TITLE
+------------------------------------------------
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0.15,0)
+title.Position = UDim2.new(0,0,0.25,0)
+title.BackgroundTransparency = 1
+title.Text = "MURDER MYSTERY"
+title.Font = Enum.Font.GothamBlack
+title.TextScaled = true
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.Parent = bg
+
+------------------------------------------------
+-- STATUS
+------------------------------------------------
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1,0,0.08,0)
+status.Position = UDim2.new(0,0,0.42,0)
+status.BackgroundTransparency = 1
+status.Font = Enum.Font.Gotham
+status.TextScaled = true
+status.TextColor3 = Color3.fromRGB(200,200,200)
+status.Text = "Loading..."
+status.Parent = bg
+
+------------------------------------------------
+-- PERCENT
+------------------------------------------------
+local percentText = Instance.new("TextLabel")
+percentText.Size = UDim2.new(1,0,0.07,0)
+percentText.Position = UDim2.new(0,0,0.48,0)
+percentText.BackgroundTransparency = 1
+percentText.Font = Enum.Font.Gotham
+percentText.TextScaled = true
+percentText.TextColor3 = Color3.fromRGB(170,0,0)
+percentText.Text = "1%"
+percentText.Parent = bg
+
+------------------------------------------------
+-- PROGRESS BAR
+------------------------------------------------
+local barBG = Instance.new("Frame")
+barBG.Size = UDim2.new(0.4,0,0.025,0)
+barBG.Position = UDim2.new(0.3,0,0.58,0)
+barBG.BackgroundColor3 = Color3.fromRGB(30,30,30)
+barBG.BorderSizePixel = 0
+barBG.Parent = bg
+
+local bar = Instance.new("Frame")
+bar.Size = UDim2.new(0,0,1,0)
+bar.BackgroundColor3 = Color3.fromRGB(170,0,0)
+bar.BorderSizePixel = 0
+bar.Parent = barBG
+
+Instance.new("UICorner", barBG).CornerRadius = UDim.new(1,0)
+Instance.new("UICorner", bar).CornerRadius = UDim.new(1,0)
+
+------------------------------------------------
+-- KNIFE ICON (ROTATING)
+------------------------------------------------
+local knife = Instance.new("ImageLabel")
+knife.Size = UDim2.new(0,80,0,80)
+knife.Position = UDim2.new(0.5,-40,0.65,-40)
+knife.BackgroundTransparency = 1
+knife.Image = "rbxassetid://7072719334"
+knife.Parent = bg
+
+RunService.RenderStepped:Connect(function(dt)
+	knife.Rotation += dt * 120
+end)
+
+------------------------------------------------
+-- FAKE SYSTEM MESSAGES
+------------------------------------------------
+local messages = {
+	"Loading map...",
+	"Assigning roles...",
+	"Sharpening knives...",
+	"Checking weapons...",
+	"Finalizing match..."
+}
+
+------------------------------------------------
+-- LOADING 1% → 99.8%
+------------------------------------------------
+for i = 1, 998 do
+	local percent = i / 10
+	bar.Size = UDim2.new(percent/100,0,1,0)
+	percentText.Text = string.format("%.1f%%", percent)
+	status.Text = messages[math.clamp(math.floor(i/200)+1,1,#messages)]
+	task.wait(TOTAL_LOAD_TIME / 1000)
+end
+
+------------------------------------------------
+-- ⏱ 60-SECOND FAKE STALL
+------------------------------------------------
+percentText.Text = "99.8%"
+status.Text = "Final checks..."
+bar.Size = UDim2.new(0.998,0,1,0)
+
+task.wait(STALL_TIME)
+
+------------------------------------------------
+-- FINISH
+------------------------------------------------
+percentText.Text = "100%"
+status.Text = "Ready."
+
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+------------------------------------------------
+-- FADE OUT & RESTORE CAMERA
+------------------------------------------------
+local tween = TweenInfo.new(1)
+
+TweenService:Create(bg, tween, {BackgroundTransparency = 1}):Play()
+TweenService:Create(title, tween, {TextTransparency = 1}):Play()
+TweenService:Create(status, tween, {TextTransparency = 1}):Play()
+TweenService:Create(percentText, tween, {TextTransparency = 1}):Play()
+TweenService:Create(barBG, tween, {BackgroundTransparency = 1}):Play()
+TweenService:Create(bar, tween, {BackgroundTransparency = 1}):Play()
+TweenService:Create(knife, tween, {ImageTransparency = 1}):Play()
+TweenService:Create(blur, tween, {Size = 0}):Play()
+
+task.wait(1)
+
+camera.CameraType = originalCamType
+camera.CFrame = originalCFrame
+
+gui:Destroy()
+blur:Destroy()
